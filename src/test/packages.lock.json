@@ -230,7 +230,8 @@
           "MaterialDesignThemes": "[4.9.0, )",
           "NLog": "[5.3.4, )",
           "Newtonsoft.Json": "[13.0.4, )",
-          "SSH.NET": "[2024.2.0, )"
+          "SSH.NET": "[2024.2.0, )",
+          "System.Runtime.CompilerServices.Unsafe": "[5.0.0, )"
         }
       }
     }
