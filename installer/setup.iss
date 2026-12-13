@@ -115,7 +115,9 @@ Name: "{autoprograms}\{#MyAppName} Help"; Filename: "notepad.exe"; Parameters: "
 ; Register golddrive.exe with WinFsp Launcher service
 Root: HKLM; Subkey: "Software\WOW6432Node\WinFsp\Services\golddrive"; ValueType: string; ValueName: "Executable"; ValueData: "{app}\golddrive.exe"; Flags: uninsdeletekey
 Root: HKLM; Subkey: "Software\WOW6432Node\WinFsp\Services\golddrive"; ValueType: string; ValueName: "CommandLine"; ValueData: "%2 %1"
-Root: HKLM; Subkey: "Software\WOW6432Node\WinFsp\Services\golddrive"; ValueType: string; ValueName: "Security"; ValueData: "D:P(A;;RPWPLC;;;WD)"
+; Everyone may start (RP) and query (LC) but not stop (WP): the launcher grants stop to the
+; user who started each instance, so one user can't unmount another user's drive.
+Root: HKLM; Subkey: "Software\WOW6432Node\WinFsp\Services\golddrive"; ValueType: string; ValueName: "Security"; ValueData: "D:P(A;;RPLC;;;WD)"
 Root: HKLM; Subkey: "Software\WOW6432Node\WinFsp\Services\golddrive"; ValueType: string; ValueName: "RunAs"; ValueData: "."
 Root: HKLM; Subkey: "Software\WOW6432Node\WinFsp\Services\golddrive"; ValueType: dword; ValueName: "JobControl"; ValueData: "1"
 Root: HKLM; Subkey: "Software\WOW6432Node\WinFsp\Services\golddrive"; ValueType: dword; ValueName: "Credentials"; ValueData: "0"

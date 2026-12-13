@@ -13,7 +13,8 @@ if "%PLAT%"=="" set PLAT=x64
 set RegKey=HKLM\Software\WOW6432Node\WinFsp\Services\golddrive
 set exe=%~dp0..\build\%CONFIG%\%PLAT%\golddrive.exe
 set arg="%%2 %%1"
-set sec="D:P(A;;RPWPLC;;;WD)"
+:: no WP: only the user who started an instance may stop it (see installer\setup.iss)
+set sec="D:P(A;;RPLC;;;WD)"
 
 if not exist "!exe!" (
     echo ERROR: golddrive.exe not found at !exe!
