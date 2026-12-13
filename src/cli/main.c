@@ -680,7 +680,7 @@ int main(int argc, char *argv[])
 	fuse_opt_insert_arg(&args, pos++, "-orellinks");
 	fuse_opt_insert_arg(&args, pos++, "-odothidden");
 	fuse_opt_insert_arg(&args, pos++, "-ouid=-1,gid=-1");
-	fuse_opt_insert_arg(&args, pos++, "-oumask=000,create_umask=000");
+	fuse_opt_insert_arg(&args, pos++, "-oumask=077,create_umask=000");
 
 	/* config file arguments */
 	if (g_conf.args && strcmp(g_conf.args, "") != 0) {
