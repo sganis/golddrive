@@ -229,9 +229,17 @@ namespace golddrive
         {
             get { return Remote?.Replace("\\", "#"); }
         }
+        // Always name the user: the UNC prefix is machine-wide, so when MountPoint omits it
+        // (user == Windows user) every user on a shared host (RDS/Horizon) collides on \\golddrive\host
         public string Remote
         {
-            get { return $@"\\golddrive\{MountPoint}"; }
+            get
+            {
+                string mp = MountPoint;
+                if (!string.IsNullOrEmpty(mp) && (string.IsNullOrEmpty(User) || User == EnvironmentUser))
+                    mp = $"{CurrentUser}@{mp}";
+                return $@"\\golddrive\{mp}";
+            }
         }
         public string ComboDisplay
         {

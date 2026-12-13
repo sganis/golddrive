@@ -83,6 +83,17 @@ namespace golddrive_test.Unit
         }
 
         [TestMethod]
+        public void Drive_Remote_AlwaysIncludesUser()
+        {
+            var drive = new Drive { MountPoint = "myhost!2222" };
+            Assert.AreEqual("myhost!2222", drive.MountPoint);
+            Assert.AreEqual($@"\\golddrive\{drive.EnvironmentUser}@myhost!2222", drive.Remote);
+
+            drive.MountPoint = "other@myhost";
+            Assert.AreEqual(@"\\golddrive\other@myhost", drive.Remote);
+        }
+
+        [TestMethod]
         public void Drive_MountPoint_HostOnly()
         {
             var drive = new Drive();
