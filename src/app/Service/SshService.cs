@@ -38,6 +38,24 @@ namespace golddrive
             this.appPath = appPath;
         }
 
+        /// <summary>
+        /// Password login that also answers keyboard-interactive prompts with the
+        /// password. SSH.NET's password constructor offers only the "password"
+        /// method, so servers that allow just keyboard-interactive (PAM) rejected
+        /// the app even though ssh.exe logs in fine.
+        /// </summary>
+        private static ConnectionInfo PasswordLogin(Drive drive, string password)
+        {
+            var kbd = new KeyboardInteractiveAuthenticationMethod(drive.CurrentUser);
+            kbd.AuthenticationPrompt += (s, e) =>
+            {
+                foreach (var prompt in e.Prompts)
+                    prompt.Response = password;
+            };
+            return new ConnectionInfo(drive.Host, drive.CurrentPort, drive.CurrentUser,
+                new PasswordAuthenticationMethod(drive.CurrentUser, password), kbd);
+        }
+
         public ReturnBox TestHost(Drive drive)
         {
             ReturnBox r = new ReturnBox();
@@ -87,7 +105,7 @@ namespace golddrive
             }
             try
             {
-                using (SshClient client = new SshClient(drive.Host, drive.CurrentPort, drive.CurrentUser, password))
+                using (SshClient client = new SshClient(PasswordLogin(drive, password)))
                 {
                     client.ConnectionInfo.Timeout = TimeSpan.FromSeconds(TIMEOUT);
                     client.Connect();
@@ -179,7 +197,7 @@ namespace golddrive
                     pubkey = GenerateKeys(drive);
                 }
 
-                using (SshClient client = new SshClient(drive.Host, drive.CurrentPort, drive.CurrentUser, password))
+                using (SshClient client = new SshClient(PasswordLogin(drive, password)))
                 {
                     client.ConnectionInfo.Timeout = TimeSpan.FromSeconds(TIMEOUT);
                     client.Connect();
@@ -216,7 +234,9 @@ namespace golddrive
                 string dotssh = Path.Combine(drive.UserProfile, ".ssh");
                 if (!Directory.Exists(dotssh))
                     Directory.CreateDirectory(dotssh);
-                if (!File.Exists(drive.AppKey))
+                // check the key we generate: checking AppKey made ssh-keygen prompt
+                // to overwrite an existing default key
+                if (!File.Exists(drive.DefaultAppKey))
                 {
                     RunLocalProcess($@"""{appPath}\ssh-keygen.exe""", $@"-t rsa -b 4096 -m PEM -N """" -f ""{drive.DefaultAppKey}""");
                 }
@@ -248,11 +268,15 @@ namespace golddrive
                     CreateNoWindow = true,
                     RedirectStandardError = true,
                     RedirectStandardOutput = true,
+                    // closed stdin: a prompt gets EOF; otherwise it waits on the hidden
+                    // console forever and ReadToEnd below never returns
+                    RedirectStandardInput = true,
                     UseShellExecute = false,
                     FileName = cmd,
                     Arguments = args
                 };
                 process.Start();
+                process.StandardInput.Close();
                 r.Output = process.StandardOutput.ReadToEnd();
                 r.Error = process.StandardError.ReadToEnd();
                 if (!process.WaitForExit(timeout_secs * 1000))
