@@ -178,6 +178,17 @@ For example, to increase the buffer size and enable caching:
 Golddrive uses SSH key authentication. Keys are generated automatically
 when you first connect through the app with a password.
 
+### Key Setup from the Terminal
+
+If the app cannot set up the keys, open the terminal from the app (the
+Golddrive folder is in its PATH) and run:
+
+    setupssh [user@]host [port]
+
+It creates `%USERPROFILE%\.ssh\id_rsa` if needed, asks for your password
+once to install the public key on the host, and checks that key login works.
+It is safe to run again.
+
 ### Manual Key Setup
 
 If you prefer to set up keys manually:

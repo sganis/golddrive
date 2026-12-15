@@ -99,6 +99,7 @@ Source: "help.md"; DestDir: "{app}"; Flags: ignoreversion
 ; SSH tools (from vendor)
 Source: "{#SshDir}\ssh.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SshDir}\ssh-keygen.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "setupssh.cmd"; DestDir: "{app}"; Flags: ignoreversion
 
 ; Bundled WinFsp installer. Kept in {app} so the uninstaller can call
 ; "msiexec /x" on the exact package we installed (see [Code]).

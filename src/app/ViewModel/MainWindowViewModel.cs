@@ -581,7 +581,13 @@ namespace golddrive
 
         private ICommand _runTerminalCommand;
         public ICommand RunTerminalCommand => _runTerminalCommand ?? (_runTerminalCommand = new RelayCommand(
-            url => System.Diagnostics.Process.Start("cmd.exe")));
+            url =>
+            {
+                // Golddrive's folder first in PATH, so setupssh, ssh and ssh-keygen run by name
+                var psi = new System.Diagnostics.ProcessStartInfo("cmd.exe") { UseShellExecute = false };
+                psi.EnvironmentVariables["PATH"] = _mountService.AppPath + ";" + Environment.GetEnvironmentVariable("PATH");
+                System.Diagnostics.Process.Start(psi);
+            }));
 
         private ICommand _openLogsFolderCommand;
         public ICommand OpenLogsFolderCommand => _openLogsFolderCommand ?? (_openLogsFolderCommand = new RelayCommand(
