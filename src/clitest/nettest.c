@@ -87,6 +87,31 @@ int run_net_tests(void)
 		closesocket(ls6);
 	}
 
+	/* "localhost" resolves to [::1] before 127.0.0.1. Against an IPv4-only
+	 * listener (ssh -L or a tunnel on 127.0.0.1) the [::1] try is refused, and
+	 * on Windows a refused connect takes ~2 s. Only the first connect may pay
+	 * that: later ones must start with the family that worked. */
+	port = 0;
+	ls = start_listener(AF_INET, &port);
+	if (ls == INVALID_SOCKET) {
+		NCHECK(0, "ipv4 listener setup (localhost)");
+	}
+	else {
+		for (int i = 0; i < 2; i++) {
+			ULONGLONG t0 = GetTickCount64();
+			SOCKET c = gd_tcp_connect("localhost", port);
+			ULONGLONG ms = GetTickCount64() - t0;
+			NCHECK(c != INVALID_SOCKET, "connect localhost to ipv4-only listener");
+			if (c != INVALID_SOCKET) {
+				closesocket(c);
+				closesocket(accept(ls, NULL, NULL));
+			}
+			if (i == 1)
+				NCHECK(ms < 1000, "second localhost connect skips the refused [::1]");
+		}
+		closesocket(ls);
+	}
+
 	WSACleanup();
 	printf("  %d failures\n", nfail);
 	return nfail;

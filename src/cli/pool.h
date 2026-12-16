@@ -7,17 +7,19 @@
 
 typedef struct {
 	GDSSH* conn[GD_POOL_MAX];
-	int size;
+	volatile long size;		/* grows while the pool opens in the background */
 	volatile long rr;		/* round-robin counter */
 } GDPOOL;
 
 extern GDPOOL g_pool;
 
-/* Build `size` SSH connections (clamped to [GD_POOL_MIN, GD_POOL_MAX]).
- * Returns the number actually established (0 on total failure). */
+/* Build the first SSH connection, then open the rest up to `size` (clamped to
+ * [GD_POOL_MIN, GD_POOL_MAX]) on a background thread, stopping at the first
+ * that fails. Returns 1 once the first is up, 0 if it could not be built. */
 int gd_pool_init(int size);
 
-/* Gracefully tear down every pooled connection. */
+/* Gracefully tear down every pooled connection (waits for the background
+ * thread first). */
 void gd_pool_free(void);
 
 /* Round-robin a connection for new/stateless work. */

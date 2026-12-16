@@ -717,14 +717,14 @@ int main(int argc, char *argv[])
 	g_cache_calls = 0;
 	g_sftp_calls = 0;
 
-	/* one-time Winsock/libssh2 init, then build the SSH connection pool */
+	/* one-time Winsock/libssh2 init, then the first SSH connection (the rest
+	 * of the pool opens in the background) */
 	if (gd_global_init() != 0)
 		return 1;
 	if (gd_pool_init(g_conf.connections) < 1) {
 		gd_log("failed to establish any SSH connection\n");
 		return 1;
 	}
-	gd_log("connections = %d\n", g_pool.size);
 
 	/* a fresh mount starts healthy: clear any degraded marker left by the
 	 * previous run, otherwise the app would report this mount as degraded

@@ -24,26 +24,58 @@ static __declspec(thread) GDSSH* g_pin;
  * broken" from "another thread already rebuilt this connection". */
 __declspec(thread) long g_gen;
 
+/* thread opening connections 2..n after the first, and its stop flag */
+static HANDLE g_grow;
+static volatile long g_grow_stop;
+
+static DWORD WINAPI gd_pool_grow(LPVOID param)
+{
+	int size = (int)(INT_PTR)param;
+	for (int i = 1; i < size && !g_grow_stop; i++) {
+		GDSSH* c = gd_init_ssh();
+		if (!c)
+			break;		/* e.g. a tunnel that carries one connection: keep what we have */
+		g_pool.conn[i] = c;
+		/* publish the slot only after it is set: readers index below size */
+		InterlockedExchange(&g_pool.size, i + 1);
+	}
+	gd_log("connections = %ld\n", g_pool.size);
+	return 0;
+}
+
 int gd_pool_init(int size)
 {
 	memset(&g_pool, 0, sizeof g_pool);
 	size = clamp_int(size, GD_POOL_MIN, GD_POOL_MAX);
 
-	int built = 0;
-	for (int i = 0; i < size; i++) {
-		GDSSH* c = gd_init_ssh();
-		if (!c)
-			break;
-		g_pool.conn[i] = c;
-		built++;
-	}
-	g_pool.size = built;
+	/* Only the first connection is built before mounting: WinFsp gives net use
+	 * 15 s, and building them all first on a slow link, or through a tunnel
+	 * that carries one connection at a time, can take longer. net use then
+	 * fails with error 85 although the drive appears. */
+	GDSSH* c = gd_init_ssh();
+	if (!c)
+		return 0;
+	g_pool.conn[0] = c;
+	g_pool.size = 1;
 	g_pool.rr = 0;
-	return built;
+
+	g_grow_stop = 0;
+	if (size > 1)
+		g_grow = CreateThread(NULL, 0, gd_pool_grow, (LPVOID)(INT_PTR)size, 0, NULL);
+	if (!g_grow)
+		gd_log("connections = 1\n");
+	return 1;
 }
 
 void gd_pool_free(void)
 {
+	/* the pool may still be growing: wait for it, at most one connect's timeout */
+	if (g_grow) {
+		InterlockedExchange(&g_grow_stop, 1);
+		WaitForSingleObject(g_grow, INFINITE);
+		CloseHandle(g_grow);
+		g_grow = NULL;
+	}
 	for (int i = 0; i < g_pool.size; i++) {
 		if (g_pool.conn[i]) {
 			gd_conn_free(g_pool.conn[i]);
