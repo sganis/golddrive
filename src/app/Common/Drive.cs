@@ -67,12 +67,25 @@ namespace golddrive
             }
         }
 
+        private string _tunnel;
+
         /// <summary>
-        /// termita's tunnel URL (wss://host/tunnel) the CLI mounts through; null mounts
-        /// directly. Only edited by hand in config.json: the app just keeps it.
+        /// termita's tunnel URL (wss://host/tunnel) to reach the server through; null
+        /// connects directly.
         /// </summary>
         [JsonProperty]
-        public string Tunnel { get; set; }
+        public string Tunnel
+        {
+            get { return string.IsNullOrEmpty(_tunnel) ? null : _tunnel; }
+            set
+            {
+                if (_tunnel != value)
+                {
+                    _tunnel = value;
+                    NotifyPropertyChanged();
+                }
+            }
+        }
 
         private string _label;
         [JsonProperty]
@@ -261,6 +274,7 @@ namespace golddrive
             Label = Label?.Trim();
             User = User?.Trim().ToLower();
             Args = Args?.Trim();
+            Tunnel = Tunnel?.Trim();
             if (Port == "22")
                 Port = "";
             if (User == EnvironmentUser)

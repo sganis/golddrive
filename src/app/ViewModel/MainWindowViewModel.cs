@@ -445,6 +445,11 @@ namespace golddrive
                 OnFocusRequested(nameof(SelectedDrive.Host));
                 return;
             }
+            if (SelectedDrive.Tunnel != null && !WebSocketTunnel.IsValidUrl(SelectedDrive.Tunnel))
+            {
+                Message = "Invalid tunnel URL, it must be like wss://server/tunnel";
+                return;
+            }
             await Task.Run(() =>
             {
                 Settings settings = _mountService.LoadSettings();

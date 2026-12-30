@@ -44,7 +44,7 @@ namespace golddrive
         /// method, so servers that allow just keyboard-interactive (PAM) rejected
         /// the app even though ssh.exe logs in fine.
         /// </summary>
-        private static ConnectionInfo PasswordLogin(Drive drive, string password)
+        private static ConnectionInfo PasswordLogin(Drive drive, WebSocketTunnel tunnel, string password)
         {
             var kbd = new KeyboardInteractiveAuthenticationMethod(drive.CurrentUser);
             kbd.AuthenticationPrompt += (s, e) =>
@@ -52,8 +52,19 @@ namespace golddrive
                 foreach (var prompt in e.Prompts)
                     prompt.Response = password;
             };
-            return new ConnectionInfo(drive.Host, drive.CurrentPort, drive.CurrentUser,
+            return new ConnectionInfo(HostOf(drive, tunnel), PortOf(drive, tunnel), drive.CurrentUser,
                 new PasswordAuthenticationMethod(drive.CurrentUser, password), kbd);
+        }
+
+        // where to connect: the server, or the local end of the drive's tunnel
+        private static string HostOf(Drive drive, WebSocketTunnel tunnel)
+        {
+            return tunnel == null ? drive.Host : WebSocketTunnel.LOCAL_HOST;
+        }
+
+        private static int PortOf(Drive drive, WebSocketTunnel tunnel)
+        {
+            return tunnel == null ? drive.CurrentPort : tunnel.Port;
         }
 
         public ReturnBox TestHost(Drive drive)
@@ -61,6 +72,16 @@ namespace golddrive
             ReturnBox r = new ReturnBox();
             try
             {
+                using (var tunnel = WebSocketTunnel.Open(drive))
+                {
+                    if (tunnel != null)
+                    {
+                        // termita only accepts once it is connected to the server
+                        r.MountStatus = MountStatus.OK;
+                        r.Success = true;
+                        return r;
+                    }
+                }
                 using (var client = new TcpClient())
                 {
                     var result = client.BeginConnect(drive.Host,
@@ -85,6 +106,11 @@ namespace golddrive
                     }
                 }
             }
+            catch (TunnelException ex)
+            {
+                r.MountStatus = MountStatus.BAD_HOST;
+                r.Error = ex.Message;
+            }
             catch (Exception ex)
             {
                 r.MountStatus = MountStatus.BAD_HOST;
@@ -105,7 +131,8 @@ namespace golddrive
             }
             try
             {
-                using (SshClient client = new SshClient(PasswordLogin(drive, password)))
+                using (var tunnel = WebSocketTunnel.Open(drive))
+                using (SshClient client = new SshClient(PasswordLogin(drive, tunnel, password)))
                 {
                     client.ConnectionInfo.Timeout = TimeSpan.FromSeconds(TIMEOUT);
                     client.Connect();
@@ -118,7 +145,7 @@ namespace golddrive
                 r.Error = $"Failed to connect to {drive.CurrentUser}@{drive.Host}:{drive.CurrentPort}.\nError: {ex.Message}";
                 if (ex is SshAuthenticationException)
                     r.MountStatus = MountStatus.BAD_PASSWORD;
-                else if (ex is SocketException)
+                else if (ex is SocketException || ex is TunnelException)
                     r.MountStatus = MountStatus.BAD_HOST;
             }
             return r;
@@ -141,7 +168,8 @@ namespace golddrive
                 using (var pk = new PrivateKeyFile(appkey))
                 {
                     var keyFiles = new[] { pk };
-                    using (SshClient client = new SshClient(drive.Host, drive.CurrentPort, drive.CurrentUser, keyFiles))
+                    using (var tunnel = WebSocketTunnel.Open(drive))
+                    using (SshClient client = new SshClient(HostOf(drive, tunnel), PortOf(drive, tunnel), drive.CurrentUser, keyFiles))
                     {
                         client.ConnectionInfo.Timeout = TimeSpan.FromSeconds(TIMEOUT);
                         client.Connect();
@@ -150,6 +178,11 @@ namespace golddrive
                 }
                 r.MountStatus = MountStatus.OK;
                 r.Success = true;
+            }
+            catch (TunnelException ex)
+            {
+                r.Error = ex.Message;
+                r.MountStatus = MountStatus.BAD_HOST;
             }
             catch (Exception ex)
             {
@@ -163,8 +196,15 @@ namespace golddrive
                 }
                 else
                 {
-                    string args = $"-i \"{appkey}\" -p {drive.CurrentPort} -oPasswordAuthentication=no -oStrictHostKeyChecking=accept-new -oBatchMode=yes -oConnectTimeout={TIMEOUT} {drive.CurrentUser}@{drive.Host} \"echo ok\"";
-                    var r1 = RunLocalProcess("ssh.exe", args, TIMEOUT);
+                    ReturnBox r1;
+                    using (var tunnel = WebSocketTunnel.Open(drive))
+                    {
+                        // through a tunnel, still look the server up by its own name in known_hosts
+                        string alias = tunnel == null ? "" : "-oHostKeyAlias=" +
+                            (drive.CurrentPort == 22 ? drive.Host : $"[{drive.Host}]:{drive.CurrentPort}") + " ";
+                        string args = $"-i \"{appkey}\" -p {PortOf(drive, tunnel)} {alias}-oPasswordAuthentication=no -oStrictHostKeyChecking=accept-new -oBatchMode=yes -oConnectTimeout={TIMEOUT} {drive.CurrentUser}@{HostOf(drive, tunnel)} \"echo ok\"";
+                        r1 = RunLocalProcess("ssh.exe", args, TIMEOUT);
+                    }
                     var ok = r1.Output.Trim() == "ok";
                     if (ok)
                     {
@@ -197,7 +237,8 @@ namespace golddrive
                     pubkey = GenerateKeys(drive);
                 }
 
-                using (SshClient client = new SshClient(PasswordLogin(drive, password)))
+                using (var tunnel = WebSocketTunnel.Open(drive))
+                using (SshClient client = new SshClient(PasswordLogin(drive, tunnel, password)))
                 {
                     client.ConnectionInfo.Timeout = TimeSpan.FromSeconds(TIMEOUT);
                     client.Connect();

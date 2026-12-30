@@ -28,7 +28,7 @@ A successful login to the remote hostname without password should be the result.
 Servers behind a VPN that only lets HTTPS out
 ---------------------------------------------
 
-Golddrive can reach the ssh server through the WebSocket tunnel of a termita server. Add `Tunnel` to the drive in `%LOCALAPPDATA%\Golddrive\config.json`:
+Golddrive can reach the ssh server through the WebSocket tunnel of a termita server. In the app, open Settings, set the drive's Tunnel URL (`wss://termita.example.com/tunnel`) and connect: the first time it asks for the password and installs the ssh key, also through the tunnel. The app keeps it in `%LOCALAPPDATA%\Golddrive\config.json`:
 
     {
       "Drives": {
@@ -39,6 +39,6 @@ Golddrive can reach the ssh server through the WebSocket tunnel of a termita ser
       }
     }
 
-and mount it with `net use` as above. The hostname must be listed in termita's `TUNNEL_TARGETS`, and the ssh key must already be installed on the server: the app cannot generate keys or connect through the tunnel yet. Without `Tunnel` the drive connects directly. If it does not mount, the reason is in `%LOCALAPPDATA%\Golddrive\golddrive.log`.
+so `net use` as above goes through the tunnel too. The hostname must be listed in termita's `TUNNEL_TARGETS`. Without `Tunnel` the drive connects directly. If it does not mount, the reason is in `%LOCALAPPDATA%\Golddrive\golddrive.log`.
 
 

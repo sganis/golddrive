@@ -31,7 +31,7 @@ namespace golddrive_test.Unit
         }
 
         /// <summary>The vendored ssh-keygen.exe, found by walking up from the test output.</summary>
-        private static string SshToolsDir()
+        internal static string SshToolsDir()
         {
             for (var d = new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory); d != null; d = d.Parent)
             {

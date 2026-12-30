@@ -16,16 +16,9 @@ namespace golddrive
 
         public void AddDrives(IEnumerable<Drive> drives)
         {
-            // Tunnel is only edited by hand in config.json: keep what the file had,
-            // the app's drives do not carry it
-            var old = new Dictionary<string, Drive>(Drives);
             Drives.Clear();
             foreach (var d in drives)
-            {
-                if (old.TryGetValue(d.Name, out Drive o))
-                    d.Tunnel = o.Tunnel;
                 Drives[d.Name] = d;
-            }
         }
         public void AddDrive(Drive drive)
         {
@@ -35,6 +28,7 @@ namespace golddrive
                 d.MountPoint = drive.MountPoint;
                 d.Label = drive.Label;
                 d.Args = drive.Args;
+                d.Tunnel = drive.Tunnel;
                 d.AppKey = drive.AppKey;
                 d.Status = drive.Status;
             }

@@ -268,6 +268,7 @@ namespace golddrive
                                 if (d1 != null)
                                 {
                                     d.Args = d1.Args;
+                                    d.Tunnel = d1.Tunnel;
                                     d.Label = d1.Label;
                                 }
                             }
@@ -301,6 +302,7 @@ namespace golddrive
                             if (d1 != null)
                             {
                                 d.Args = d1.Args;
+                                d.Tunnel = d1.Tunnel;
                                 d.Label = d1.Label;
                             }
                         }
@@ -317,6 +319,7 @@ namespace golddrive
                             d.Status = DriveStatus.DISCONNECTED;
                             d.MountPoint = d1.MountPoint;
                             d.Args = d1.Args;
+                            d.Tunnel = d1.Tunnel;
                             d.Label = d1.Label;
                             d.IsGoldDrive = true;
                         }

@@ -48,6 +48,8 @@ The graphical application is the easiest way to manage drives.
 - **User**: SSH username (defaults to your Windows username)
 - **Port**: SSH port (defaults to 22)
 - **SSH Key**: path to private key (defaults to `%USERPROFILE%\.ssh\id_rsa`)
+- **Tunnel URL**: `wss://server/tunnel` of a termita server, to connect through it
+  when the VPN blocks SSH (empty: connect directly)
 - **Args**: extra CLI arguments passed to the filesystem driver
 
 ### Configuration File
