@@ -30,7 +30,7 @@ build_script:
   - C:\Python312-x64\python.exe -m pip install --disable-pip-version-check --only-binary=cryptography paramiko >NUL
   - C:\Python312-x64\python.exe tools\setupssh.py support@localhost support
   - msbuild src\cli\cli.vcxproj /t:rebuild /p:Configuration=%CONFIGURATION% /p:Platform=%PLATFORM% /p:SolutionDir=%CD%\src\ /v:minimal
-  - dotnet build src\app\app.csproj -c %CONFIGURATION% -o build\%CONFIGURATION%\%PLATFORM%
+  # builds the app too, which the tests reference
   - dotnet build src\test\test.csproj -c %CONFIGURATION% -o build\%CONFIGURATION%\%PLATFORM%
   - build\%CONFIGURATION%\%PLATFORM%\golddrive.exe --version
   - '"%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" /DMyAppVersion=%VERSION% /DMyPlatform=%PLATFORM% /DMyConfiguration=%CONFIGURATION% installer\setup.iss'
@@ -45,7 +45,7 @@ build_script:
   - call "c:\Program Files\Golddrive\golddrive.exe" --version
 
 test_script:
-  - tools\test.bat
+  - tools\test.bat --no-build
   - ps: |
       net use Z: \\golddrive\support@localhost
       Z:; cd Z:\tmp; echo hello > test.txt; cd

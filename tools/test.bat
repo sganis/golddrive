@@ -1,6 +1,7 @@
 @echo off
 :: Run golddrive tests
-:: Usage: tools\test.bat
+:: Usage: tools\test.bat [--no-build]
+:: --no-build tests what is already in build\Release\x64
 
 setlocal
 
@@ -16,4 +17,4 @@ if errorlevel 1 (
     exit /b 1
 )
 
-dotnet test %~dp0..\src\test\test.csproj -c Release --logger "console;verbosity=detailed"
+dotnet test %~dp0..\src\test\test.csproj -c Release -o %~dp0..\build\Release\x64 %* --logger "console;verbosity=detailed"
