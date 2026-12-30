@@ -42,9 +42,11 @@ DWORD WINAPI gd_keepalive_thread(LPVOID param)
 
         for (int i = 0; i < g_pool.size; i++) {
             GDSSH* c = g_pool.conn[i];
-            if (c && c->ssh) {
+            if (c) {
                 gd_lock_conn(c);
-                libssh2_keepalive_send(c->ssh, &seconds_to_next);
+                /* under the lock: a failed gd_reconnect leaves it NULL */
+                if (c->ssh)
+                    libssh2_keepalive_send(c->ssh, &seconds_to_next);
                 gd_unlock();
             }
         }

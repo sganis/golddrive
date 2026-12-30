@@ -45,6 +45,39 @@ namespace golddrive_test.Service
             });
         }
 
+        /// <summary>
+        /// An outage longer than all the reconnect attempts, as when a VPN drops. One
+        /// connection, so that every operation meets the one that could not reconnect.
+        /// </summary>
+        [TestMethod]
+        public void Drive_ServerDownForLong_ComesBackByItself()
+        {
+            OnDrive("-o connections=1", (relay, cli, file) =>
+            {
+                File.WriteAllText(file, "before");
+                relay.Refuse = true;
+                relay.DropAll();
+                for (int i = 0; i < 3; i++)
+                {
+                    int refused = relay.Refused;
+                    try
+                    {
+                        File.ReadAllText(file);
+                        Assert.Fail("the server is still reachable");
+                    }
+                    catch (IOException) { }
+                    // only the first one insists: the rest would hang Explorer
+                    if (i > 0)
+                        Assert.IsTrue(relay.Refused - refused < 5, $"{relay.Refused - refused} attempts in one read");
+                }
+                Assert.IsFalse(cli.HasExited, "golddrive died while the server was down");
+
+                relay.Refuse = false;
+                Assert.AreEqual("before", File.ReadAllText(file));
+                File.Delete(file);
+            });
+        }
+
         private static void OnDrive(string options, Action<Relay, Process, string> test)
         {
             if (!SshAvailable())
@@ -128,9 +161,13 @@ namespace golddrive_test.Service
             private readonly ConcurrentBag<TcpClient> _open = new ConcurrentBag<TcpClient>();
             private long _bytes;
             private int _tunnels;
+            private int _refused;
 
             public string Url { get; }
             public long Bytes => Interlocked.Read(ref _bytes);
+            /// <summary>Answer 502, as termita does when it cannot reach the server.</summary>
+            public volatile bool Refuse;
+            public int Refused => Volatile.Read(ref _refused);
             public int Tunnels => Volatile.Read(ref _tunnels);
 
             public Relay()
@@ -175,6 +212,13 @@ namespace golddrive_test.Service
 
             private async Task Pipe(HttpListenerContext context)
             {
+                if (Refuse)
+                {
+                    Interlocked.Increment(ref _refused);
+                    context.Response.StatusCode = 502;
+                    context.Response.Close();
+                    return;
+                }
                 var query = context.Request.QueryString;
                 using (var tcp = new TcpClient { NoDelay = true })
                 {

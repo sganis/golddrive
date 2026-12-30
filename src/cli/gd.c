@@ -369,6 +369,9 @@ static int gd_handle_reopen(GDSSH* c, GDHANDLE* sh)
 	return 0;
 }
 
+/* set while the last reconnect of any connection has failed */
+static volatile long g_down;
+
 /* rebuild connection c in place; caller must hold c->lock. Returns 0 on success */
 int gd_reconnect(GDSSH* c)
 {
@@ -416,13 +419,16 @@ int gd_reconnect(GDSSH* c)
 	c->socket = INVALID_SOCKET;
 
 	/* build a fresh connection (capped retries with full-jitter backoff) and
-	 * adopt its session into c, keeping c's lock held by the caller */
+	 * adopt its session into c, keeping c's lock held by the caller. The retries
+	 * ride out a blip: once they have failed the server is known to be down, and
+	 * repeating them on every op would only hang Explorer */
+	int attempts = g_down ? 1 : GD_RECONNECT_MAX;
 	GDSSH* n = NULL;
-	for (int attempt = 0; attempt < GD_RECONNECT_MAX; attempt++) {
+	for (int attempt = 0; attempt < attempts; attempt++) {
 		n = gd_init_ssh();
 		if (n)
 			break;
-		if (attempt + 1 < GD_RECONNECT_MAX) {
+		if (attempt + 1 < attempts) {
 			int delay = backoff_ms(attempt, GD_RECONNECT_BASE_MS,
 				GD_RECONNECT_CAP_MS, GetTickCount());
 			gd_log("reconnect attempt %d failed, retrying in %d ms\n",
@@ -430,13 +436,14 @@ int gd_reconnect(GDSSH* c)
 			Sleep(delay);
 		}
 	}
+	g_down = !n;
 	if (!n) {
-		/* no session to reopen onto: every handle is permanently lost. They
-		 * stay NULL so ops fail with EBADF instead of touching freed memory. */
+		/* no session to reopen onto: the handles stay NULL, so ops fail with
+		 * EBADF, until a later op reconnects and reopens them. */
 		for (gd_link* p = c->handles; p; p = p->next)
 			((GDHANDLE*)p)->stale = 1;
 		gd_log("SSH reconnection failed after %d attempts, %d handle(s) lost\n",
-			GD_RECONNECT_MAX, nhandles);
+			attempts, nhandles);
 		return -1;
 	}
 	/* adopt the new session; c keeps its own lock, handle list and generation */
@@ -957,7 +964,7 @@ intptr_t gd_open(const char* path, int flags, unsigned int mode)
 		handle = libssh2_sftp_open_ex(
 			g_ssh->sftp, sh->path, (int)strlen(sh->path), sh->flags, sh->mode, LIBSSH2_SFTP_OPENFILE);
 		g_sftp_calls++;
-		if (!handle && libssh2_session_last_errno(g_ssh->ssh) !=
+		if (!handle && get_ssh_error(g_ssh) !=
 			LIBSSH2_ERROR_EAGAIN)
 			break;
 	} while (!handle);
@@ -1189,7 +1196,7 @@ GDDIR* gd_opendir(const char* path)
 		handle = libssh2_sftp_open_ex(g_ssh->sftp, path,
 			(int)strlen(path), 0, 0, LIBSSH2_SFTP_OPENDIR);
 		g_sftp_calls++;
-		if (!handle && libssh2_session_last_errno(g_ssh->ssh) !=
+		if (!handle && get_ssh_error(g_ssh) !=
 			LIBSSH2_ERROR_EAGAIN)
 			break;
 	} while (!handle);
@@ -1393,7 +1400,7 @@ int gd_check_hlink(const char* path)
 					g_ssh->sftp, path, (int)strlen(path),
 					flags, mode, LIBSSH2_SFTP_OPENFILE);
 				g_sftp_calls++;
-				if (!handle && libssh2_session_last_errno(g_ssh->ssh) !=
+				if (!handle && get_ssh_error(g_ssh) !=
 					LIBSSH2_ERROR_EAGAIN)
 					break;
 			} while (!handle);
@@ -1622,6 +1629,11 @@ int waitsocket(GDSSH* ssh)
 
 int get_ssh_error(GDSSH* ssh)
 {
+	/* A failed gd_reconnect leaves no session, and libssh2 crashes on a NULL
+	 * one. Reported as a lost connection, so the next op tries to reconnect. */
+	if (!ssh->ssh)
+		return LIBSSH2_ERROR_SOCKET_DISCONNECT;
+
 	int rc = libssh2_session_last_errno(ssh->ssh);
 	if (rc > 0 || rc < -47)
 		rc = -48; /* ssh unknown */
