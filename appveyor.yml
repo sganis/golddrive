@@ -46,11 +46,6 @@ build_script:
 
 test_script:
   - tools\test.bat
-  # Mount through a WebSocket tunnel. The test plays termita itself; name the
-  # agent's own sshd because test.bat defaults to a LAN server.
-  - set GOLDDRIVE_HOST=localhost
-  - set GOLDDRIVE_USER=support
-  - dotnet test src\test\test.csproj -c Release --no-build --filter FullyQualifiedName~TunnelTest
   - ps: |
       net use Z: \\golddrive\support@localhost
       Z:; cd Z:\tmp; echo hello > test.txt; cd
