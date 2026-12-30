@@ -5,6 +5,7 @@
 #define MyAppPublisher "Golddrive Inc."
 #define MyAppURL "https://github.com/sganis/golddrive"
 #define MyAppExeName "golddrive-app.exe"
+#define MyAppId "{EFCA9EFA-7F65-4C74-A65D-88092D67F41A}"
 
 ; Passed via /DMyAppVersion=x.y from command line
 #ifndef MyAppVersion
@@ -30,7 +31,7 @@
 #define WinFspMsi "winfsp-2.1.25156.msi"
 
 [Setup]
-AppId={{EFCA9EFA-7F65-4C74-A65D-88092D67F41A}
+AppId={{#MyAppId}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
@@ -145,10 +146,32 @@ begin
   Result := RegQueryStringValue(HKLM, 'SYSTEM\CurrentControlSet\Services\WinFsp.Launcher', 'ImagePath', ServicePath);
 end;
 
+{ Corporate users can run only this installer as administrator, so it uninstalls too:
+  where Golddrive is already installed it asks which, as an MSI does. The uninstaller it
+  starts is elevated with it. A silent run asks nothing and installs over. }
 function InitializeSetup: Boolean;
+var
+  Key, Version, Uninstaller: String;
+  ErrorCode: Integer;
 begin
   WinFspWasPresent := IsWinFspInstalled;
   Result := True;
+  Key := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#MyAppId}_is1';
+  if WizardSilent or not RegQueryStringValue(HKA, Key, 'UninstallString', Uninstaller) then
+    Exit;
+  RegQueryStringValue(HKA, Key, 'DisplayVersion', Version);
+  case TaskDialogMsgBox('{#MyAppName} ' + Version + ' is already installed',
+      'Do you want to install version {#MyAppVersion} over it, or to uninstall it?',
+      mbConfirmation, MB_YESNOCANCEL, ['&Install {#MyAppVersion}', '&Uninstall {#MyAppName}'], 0) of
+    IDNO:
+      begin
+        Result := False;
+        if not Exec(RemoveQuotes(Uninstaller), '', '', SW_SHOWNORMAL, ewWaitUntilTerminated, ErrorCode) then
+          MsgBox('Cannot uninstall {#MyAppName}: ' + SysErrorMessage(ErrorCode), mbError, MB_OK);
+      end;
+    IDCANCEL:
+      Result := False;
+  end;
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);

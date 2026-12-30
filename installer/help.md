@@ -52,6 +52,11 @@ The graphical application is the easiest way to manage drives.
   when the VPN blocks SSH (empty: connect directly)
 - **Args**: extra CLI arguments passed to the filesystem driver
 
+### Updating and Uninstalling
+
+Run the Golddrive setup again: it asks whether to install over the current
+version or to uninstall it.
+
 ### Configuration File
 
 Settings are stored in: `%LOCALAPPDATA%\golddrive\config.json`
