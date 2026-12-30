@@ -133,7 +133,9 @@ Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Paramet
 Root: HKLM; Subkey: "Software\{#MyAppName}"; ValueType: string; ValueName: "InstallDir"; ValueData: "{app}"; Flags: uninsdeletekey
 
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Description: "Launch {#MyAppName}"; Flags: nowait postinstall skipifsilent runascurrentuser
+; runasoriginaluser: setup runs elevated, and drives mounted by an elevated app do not
+; show in the user's Explorer.
+Filename: "{app}\{#MyAppExeName}"; Description: "Launch {#MyAppName}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [Code]
 var
@@ -244,8 +246,10 @@ begin
        and (InstalledWinFsp = 1) then
     begin
       MsiPath := ExpandConstant('{app}\{#WinFspMsi}');
+      { Explorer keeps a WinFsp DLL loaded, and msiexec would close it to delete the DLL,
+        leaving a black screen. With DisableShutdown the DLL goes at the next boot. }
       if FileExists(MsiPath) then
-        Exec('msiexec.exe', '/x "' + MsiPath + '" /qn /norestart', '',
+        Exec('msiexec.exe', '/x "' + MsiPath + '" /qn /norestart MSIRESTARTMANAGERCONTROL=DisableShutdown', '',
              SW_SHOW, ewWaitUntilTerminated, ResultCode);
     end;
 
