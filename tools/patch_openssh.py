@@ -1,5 +1,5 @@
 # tools/patch_openssh.py
-# patch openssh-portable v10 windows to build with vendor openssl 3.6 and zlib
+# patch openssh-portable v10 windows to build with vendor openssl 3.5 and zlib
 # openssl is built without no-deprecated so deprecated APIs are available.
 # patches needed:
 # - paths.targets: use generic SDK version

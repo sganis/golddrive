@@ -47,6 +47,17 @@ if errorlevel 1 (
 )
 cd libssh2-libssh2-%VERSION%
 
+:: Apply the security fixes missing from the release (from Debian 1.11.1-6)
+for %%P in (%DIR%\patch\ssh2\*.patch) do (
+    echo Applying %%~nxP...
+    git apply "%%P"
+    if errorlevel 1 (
+        echo Error: Failed to apply %%~nxP
+        cd %CWD%
+        exit /b 1
+    )
+)
+
 call %VCVARSALL% x64
 if errorlevel 1 (
     echo Error: Failed to initialize Visual Studio environment for x64

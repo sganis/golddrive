@@ -4,7 +4,7 @@
 :: Usage: build_openssl.bat
 @echo off
 setlocal
-set VERSION=3.6.0
+set VERSION=3.5.10
 set TEMP=C:\Temp
 set DIR=%~dp0
 set DIR=%DIR:~0,-1%
@@ -45,7 +45,7 @@ if errorlevel 1 (
 )
 
 cd openssl-openssl-%VERSION%
-set PATH=C:\Program Files\NASM;C:\Strawberry\perl\bin;C:\Windows\System32;C:\Windows
+set PATH=C:\Dev\nasm-2.16.03;C:\Program Files\NASM;C:\Strawberry\perl\bin;C:\Windows\System32;C:\Windows
 call %VCVARSALL% x64
 if errorlevel 1 (
     echo Error: Failed to initialize Visual Studio environment
@@ -81,6 +81,8 @@ if errorlevel 1 (
     exit /b 1
 )
 xcopy C:\openssl-x64\lib\libcrypto.lib %DIR%\..\vendor\openssl\lib\x64\libcrypto.lib* /y /s /i
+:: Drop old headers so none survive from another version
+rd /s /q %DIR%\..\vendor\openssl\include 2>nul
 xcopy C:\openssl-x64\include %DIR%\..\vendor\openssl\include /y /s /i
 cd ..
 

@@ -112,8 +112,8 @@ All build artifacts go to `build/{Configuration}/{Platform}/`:
 ### Dependencies
 
 External libraries in `vendor/`:
-- libssh2 1.11.1 - SSH2 protocol library
-- OpenSSL 3.6.0 - Cryptographic library
+- libssh2 1.11.1 - SSH2 protocol library, with the security fixes in `tools/patch/ssh2`
+- OpenSSL 3.5.10 (LTS) - Cryptographic library
 - OpenSSH v10 - SSH client tools (ssh.exe, ssh-keygen.exe)
 - WinFsp - Windows FUSE implementation
 
