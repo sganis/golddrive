@@ -18,9 +18,9 @@ extern GDPOOL g_pool;
  * that fails. Returns 1 once the first is up, 0 if it could not be built. */
 int gd_pool_init(int size);
 
-/* Gracefully tear down every pooled connection (waits for the background
- * thread first). */
-void gd_pool_free(void);
+/* Gracefully tear down every pooled connection. Returns 0 without touching them
+ * if the background thread is still opening one. */
+int gd_pool_free(void);
 
 /* Round-robin a connection for new/stateless work. */
 GDSSH* gd_pool_pick(void);

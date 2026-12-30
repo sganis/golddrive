@@ -24,14 +24,13 @@ static __declspec(thread) GDSSH* g_pin;
  * broken" from "another thread already rebuilt this connection". */
 __declspec(thread) long g_gen;
 
-/* thread opening connections 2..n after the first, and its stop flag */
+/* thread opening connections 2..n after the first */
 static HANDLE g_grow;
-static volatile long g_grow_stop;
 
 static DWORD WINAPI gd_pool_grow(LPVOID param)
 {
 	int size = (int)(INT_PTR)param;
-	for (int i = 1; i < size && !g_grow_stop; i++) {
+	for (int i = 1; i < size; i++) {
 		GDSSH* c = gd_init_ssh();
 		if (!c)
 			break;		/* e.g. a tunnel that carries one connection: keep what we have */
@@ -59,7 +58,6 @@ int gd_pool_init(int size)
 	g_pool.size = 1;
 	g_pool.rr = 0;
 
-	g_grow_stop = 0;
 	if (size > 1)
 		g_grow = CreateThread(NULL, 0, gd_pool_grow, (LPVOID)(INT_PTR)size, 0, NULL);
 	if (!g_grow)
@@ -67,12 +65,11 @@ int gd_pool_init(int size)
 	return 1;
 }
 
-void gd_pool_free(void)
+int gd_pool_free(void)
 {
-	/* the pool may still be growing: wait for it, at most one connect's timeout */
 	if (g_grow) {
-		InterlockedExchange(&g_grow_stop, 1);
-		WaitForSingleObject(g_grow, INFINITE);
+		if (WaitForSingleObject(g_grow, 0) == WAIT_TIMEOUT)
+			return 0;
 		CloseHandle(g_grow);
 		g_grow = NULL;
 	}
@@ -83,6 +80,7 @@ void gd_pool_free(void)
 		}
 	}
 	g_pool.size = 0;
+	return 1;
 }
 
 GDSSH* gd_pool_pick(void)

@@ -573,7 +573,11 @@ int gd_heal(GDSSH* c, long seen_gen)
 int gd_finalize(int error)
 {
 	log_info("FINALIZE\n");
-	gd_pool_free();
+	/* A connection still being opened can take seconds, and until this process
+	 * is gone WinFsp's launcher refuses to mount the drive again (net use error
+	 * 67). Every file is closed by now: Windows cleans up the rest. */
+	if (!gd_pool_free())
+		_exit(error);
 	libssh2_exit();
 	WSACleanup();
 	printf("sftp calls: %zu\n", g_sftp_calls);
