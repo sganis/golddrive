@@ -1,5 +1,5 @@
 # golddrive
-version: 3.4.0+{build}
+version: 3.4.1+{build}
 image: Visual Studio 2022
 platform: x64
 configuration: Release
