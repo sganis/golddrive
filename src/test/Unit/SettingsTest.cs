@@ -107,6 +107,39 @@ namespace golddrive_test.Unit
         }
 
         [TestMethod]
+        public void Settings_Tunnel_SurvivesLoadChangeAndSave()
+        {
+            string tempFile = Path.GetTempFileName();
+            try
+            {
+                File.WriteAllText(tempFile, @"{ ""Drives"": { ""Y:"": {
+                    ""MountPoint"": ""user@node1"", ""Tunnel"": ""wss://termita/tunnel"" } } }");
+
+                var settings = new Settings { Filename = tempFile };
+                settings.Load();
+                Assert.AreEqual("wss://termita/tunnel", settings.Drives["Y:"].Tunnel);
+
+                // the app's own drives, built from net use, know nothing of the tunnel
+                settings.AddDrive(new Drive { Letter = "Y", MountPoint = "user@node1", Label = "new" });
+                Assert.AreEqual("wss://termita/tunnel", settings.Drives["Y:"].Tunnel);
+                settings.AddDrives(new List<Drive>
+                {
+                    new Drive { Letter = "Y", MountPoint = "user@node1" },
+                    new Drive { Letter = "Z", MountPoint = "user@node2" }
+                });
+                Assert.AreEqual("wss://termita/tunnel", settings.Drives["Y:"].Tunnel);
+                Assert.IsNull(settings.Drives["Z:"].Tunnel);
+
+                StringAssert.Contains(JsonConvert.SerializeObject(settings),
+                    @"""Tunnel"":""wss://termita/tunnel""");
+            }
+            finally
+            {
+                File.Delete(tempFile);
+            }
+        }
+
+        [TestMethod]
         public void Settings_Load_SelectedDrive_IsResolved()
         {
             string tempFile = Path.GetTempFileName();

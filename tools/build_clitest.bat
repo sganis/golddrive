@@ -29,12 +29,14 @@ cl /nologo /W4 /wd4996 /MT /Zi ^
    "%ROOT%\src\clitest\clitest.c" ^
    "%ROOT%\src\clitest\fuzz.c" ^
    "%ROOT%\src\clitest\nettest.c" ^
+   "%ROOT%\src\clitest\wstest.c" ^
    "%ROOT%\src\cli\parse.c" ^
    "%ROOT%\src\cli\util.c" ^
    "%ROOT%\src\cli\jsmn.c" ^
    "%ROOT%\src\cli\net.c" ^
+   "%ROOT%\src\cli\ws.c" ^
    /Fe:"%OUT%\clitest.exe" /Fo:"%OUT%\\" /Fd:"%OUT%\clitest.pdb" ^
-   /link version.lib advapi32.lib ws2_32.lib
+   /link version.lib advapi32.lib ws2_32.lib winhttp.lib crypt32.lib
 set "RC=!errorlevel!"
 popd
 if !RC! neq 0 (

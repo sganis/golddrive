@@ -16,6 +16,7 @@ static int g_failures = 0;
 
 int run_fuzz(void);     /* src/clitest/fuzz.c */
 int run_net_tests(void); /* src/clitest/nettest.c */
+int run_ws_tests(void); /* src/clitest/wstest.c */
 
 #define CHECK(cond, msg) do {                              \
 	g_checks++;                                            \
@@ -178,7 +179,7 @@ static void test_parse_json(void)
 		"{\"LogFile\":\"/tmp/gd.log\",\"UsageUrl\":\"https://x/u\","
 		"\"Drives\":{"
 		"\"Z:\":{\"AppKey\":\"/home/u/.ssh/id\",\"Args\":\"-o foo\"},"
-		"\"Y:\":{\"AppKey\":\"/other/key\"}"
+		"\"Y:\":{\"AppKey\":\"/other/key\",\"Tunnel\":\"wss://t/tunnel\"}"
 		"}}";
 
 	CHECK(parse_json_buffer(cfg, "Z:", &g) == 0, "Z: parses");
@@ -186,10 +187,12 @@ static void test_parse_json(void)
 	CHECK(g.has_usageurl && strcmp(g.usageurl, "https://x/u") == 0, "usageurl");
 	CHECK(g.has_pkey && strcmp(g.pkey, "/home/u/.ssh/id") == 0, "Z: appkey");
 	CHECK(g.has_args && strcmp(g.args, "-o foo") == 0, "Z: args");
+	CHECK(!g.has_tunnel, "Z: no tunnel");
 
 	CHECK(parse_json_buffer(cfg, "Y:", &g) == 0, "Y: parses");
 	CHECK(g.has_pkey && strcmp(g.pkey, "/other/key") == 0, "Y: appkey");
 	CHECK(!g.has_args, "Y: no args");
+	CHECK(g.has_tunnel && strcmp(g.tunnel, "wss://t/tunnel") == 0, "Y: tunnel");
 	CHECK(g.has_logfile, "Y: still sees top-level logfile");
 
 	CHECK(parse_json_buffer(cfg, "Q:", &g) == 0, "missing drive ok");
@@ -399,6 +402,7 @@ int main(void)
 	test_retry_result();
 	test_reopen_is_safe();
 	g_failures += run_net_tests();
+	g_failures += run_ws_tests();
 	g_failures += run_fuzz();
 
 	printf("\n%d checks, %d failures\n", g_checks, g_failures);

@@ -26,6 +26,7 @@ namespace golddrive
             Label = d.Label;
             AppKey = d.AppKey;
             Args = d.Args;
+            Tunnel = d.Tunnel;
         }
         public DriveStatus Status { get; set; }
 
@@ -65,6 +66,13 @@ namespace golddrive
                 }
             }
         }
+
+        /// <summary>
+        /// termita's tunnel URL (wss://host/tunnel) the CLI mounts through; null mounts
+        /// directly. Only edited by hand in config.json: the app just keeps it.
+        /// </summary>
+        [JsonProperty]
+        public string Tunnel { get; set; }
 
         private string _label;
         [JsonProperty]

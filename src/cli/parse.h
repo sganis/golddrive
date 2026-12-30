@@ -55,14 +55,16 @@ typedef struct {
 	char usageurl[GD_REMOTE_MAX];
 	char pkey[GD_REMOTE_MAX];
 	char args[GD_REMOTE_MAX];
+	char tunnel[GD_REMOTE_MAX];
 	int  has_logfile;
 	int  has_usageurl;
 	int  has_pkey;
 	int  has_args;
+	int  has_tunnel;
 } gd_json;
 
 /* Parse config JSON for the given drive key, filling top-level LogFile/UsageUrl
- * and the per-drive AppKey/Args into *out. Returns 0 on success (even when the
+ * and the per-drive AppKey/Args/Tunnel into *out. Returns 0 on success (even when the
  * drive or some fields are absent), -1 on malformed JSON or bad args. Pure: no
  * file I/O, no globals. */
 int parse_json_buffer(const char* json, const char* drive, gd_json* out);

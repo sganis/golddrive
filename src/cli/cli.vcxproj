@@ -367,6 +367,7 @@ rem copy $(OutDir)golddrive.exe $(SolutionDir)..\tools\golddrive
     <ClCompile Include="pool.c" />
     <ClCompile Include="parse.c" />
     <ClCompile Include="util.c" />
+    <ClCompile Include="ws.c" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="cache.h" />
@@ -378,6 +379,7 @@ rem copy $(OutDir)golddrive.exe $(SolutionDir)..\tools\golddrive
     <ClInclude Include="parse.h" />
     <ClInclude Include="uthash.h" />
     <ClInclude Include="util.h" />
+    <ClInclude Include="ws.h" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="version.rc" />

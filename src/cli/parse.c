@@ -340,6 +340,10 @@ int parse_json_buffer(const char* json, const char* drive, gd_json* out)
 								copy_token(out->args, sizeof out->args, json, &t[i + 2]);
 								out->has_args = 1;
 							}
+							else if (json_eq(json, kt, "Tunnel") == 0) {
+								copy_token(out->tunnel, sizeof out->tunnel, json, &t[i + 2]);
+								out->has_tunnel = 1;
+							}
 							i = i + 2;
 						}
 						else if (kt->type == JSMN_ARRAY) {

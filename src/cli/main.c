@@ -658,6 +658,8 @@ int main(int argc, char *argv[])
 	gd_log("user     = %s\n", g_conf.user);
 	gd_log("host     = %s\n", g_conf.host);
 	gd_log("port     = %d\n", g_conf.port);
+	if (g_conf.tunnel)
+		gd_log("tunnel   = %s\n", g_conf.tunnel);
 	gd_log("root     = %s\n", g_conf.root);
 	gd_log("pkey     = %s\n", g_conf.pkey);
 

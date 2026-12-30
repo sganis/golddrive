@@ -98,6 +98,7 @@ typedef struct GDCONFIG {
 	char *drive;
 	char *json;
 	char* args;
+	char* tunnel;					/* termita URL (ws:// or wss://), NULL: direct */
 	char* logfile;
 	char* audit;
 	char* usageurl;

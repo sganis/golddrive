@@ -6,6 +6,7 @@
 #include "cache.h"
 #include "parse.h"
 #include "net.h"
+#include "ws.h"
 #include "pool.h"
 #include <Winhttp.h>
 
@@ -76,12 +77,16 @@ GDSSH* gd_init_ssh(void)
 	libssh2_session_set_timeout(ssh, timeout_ms(g_conf.timeout,
 		GD_TIMEOUT_DEFAULT, GD_TIMEOUT_MIN, GD_TIMEOUT_MAX));
 
-	/* resolve (IPv4 or IPv6) and connect */
-	sock = gd_tcp_connect(g_conf.host, g_conf.port);
+	/* connect, directly (IPv4 or IPv6) or through termita's WebSocket. A drive
+	 * with a tunnel never falls back to a direct connection */
+	char why[256] = "host not found or port closed";
+	sock = g_conf.tunnel
+		? gd_ws_connect(g_conf.tunnel, g_conf.host, g_conf.port, why, sizeof why)
+		: gd_tcp_connect(g_conf.host, g_conf.port);
 	if (sock == INVALID_SOCKET) {
 		gd_log("%zd: %d :ERROR: %s: %d: "
-			"failed to connect to %s:%d (host not found or port closed)\n",
-			time_mu(), thread, __func__, __LINE__, g_conf.host, g_conf.port);
+			"failed to connect to %s:%d (%s)\n",
+			time_mu(), thread, __func__, __LINE__, g_conf.host, g_conf.port, why);
 		goto fail;
 	}
 
@@ -1729,6 +1734,7 @@ int load_json(GDCONFIG* fs)
 	if (j.has_usageurl) fs->usageurl = _strdup(j.usageurl);
 	if (j.has_pkey)     fs->pkey     = _strdup(j.pkey);
 	if (j.has_args)     fs->args     = _strdup(j.args);
+	if (j.has_tunnel && j.tunnel[0]) fs->tunnel = _strdup(j.tunnel);
 	return 0;
 }
 
